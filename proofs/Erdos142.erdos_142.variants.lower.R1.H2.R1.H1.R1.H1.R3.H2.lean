@@ -319,4 +319,156 @@ theorem h2_of_removal (hR : TetraRemoval) :
     OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H1_R3.H2 :=
   h2_of_szemeredi4 (szemeredi4_of_removal hR)
 
+
+/- Stage 3, part 1: the analytic core of the tetrahedron counting lemma.
+Three applications of Cauchy-Schwarz bound a tetrahedron count weighted by bounded face
+functions by the octahedral (box) norm of one face function. -/
+
+theorem cs_card {ι : Type} [Fintype ι] (u v : ι → ℝ) (hu : ∀ i, u i ^ 2 ≤ 1) :
+    (∑ i, u i * v i) ^ 2 ≤ (Fintype.card ι : ℝ) * ∑ i, v i ^ 2 := by
+  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ u v
+  have h2 : ∑ i, u i ^ 2 ≤ (Fintype.card ι : ℝ) := by
+    calc ∑ i, u i ^ 2 ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ => hu i
+      _ = (Fintype.card ι : ℝ) := by simp
+  have hv : 0 ≤ ∑ i, v i ^ 2 := Finset.sum_nonneg fun i _ => sq_nonneg _
+  exact h.trans (mul_le_mul_of_nonneg_right h2 hv)
+
+/-- Cauchy-Schwarz over three nested coordinates. -/
+theorem cs3 {α : Type} [Fintype α] (u v : α → α → α → ℝ) (hu : ∀ i j k, u i j k ^ 2 ≤ 1) :
+    (∑ i, ∑ j, ∑ k, u i j k * v i j k) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 3 * ∑ i, ∑ j, ∑ k, v i j k ^ 2 := by
+  have h := cs_card (ι := α × α × α) (fun p => u p.1 p.2.1 p.2.2) (fun p => v p.1 p.2.1 p.2.2)
+    (fun p => hu _ _ _)
+  simp only [Fintype.sum_prod_type, Fintype.card_prod] at h
+  push_cast at h
+  calc _ ≤ _ := h
+    _ = _ := by ring
+
+theorem cs4 {α : Type} [Fintype α] (u v : α → α → α → α → ℝ)
+    (hu : ∀ i j k l, u i j k l ^ 2 ≤ 1) :
+    (∑ i, ∑ j, ∑ k, ∑ l, u i j k l * v i j k l) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 4 * ∑ i, ∑ j, ∑ k, ∑ l, v i j k l ^ 2 := by
+  have h := cs_card (ι := α × α × α × α) (fun p => u p.1 p.2.1 p.2.2.1 p.2.2.2)
+    (fun p => v p.1 p.2.1 p.2.2.1 p.2.2.2) (fun p => hu _ _ _ _)
+  simp only [Fintype.sum_prod_type, Fintype.card_prod] at h
+  push_cast at h
+  calc _ ≤ _ := h
+    _ = _ := by ring
+
+theorem cs5 {α : Type} [Fintype α] (u v : α → α → α → α → α → ℝ)
+    (hu : ∀ i j k l m, u i j k l m ^ 2 ≤ 1) :
+    (∑ i, ∑ j, ∑ k, ∑ l, ∑ m, u i j k l m * v i j k l m) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 5 * ∑ i, ∑ j, ∑ k, ∑ l, ∑ m, v i j k l m ^ 2 := by
+  have h := cs_card (ι := α × α × α × α × α) (fun p => u p.1 p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2)
+    (fun p => v p.1 p.2.1 p.2.2.1 p.2.2.2.1 p.2.2.2.2) (fun p => hu _ _ _ _ _)
+  simp only [Fintype.sum_prod_type, Fintype.card_prod] at h
+  push_cast at h
+  calc _ ≤ _ := h
+    _ = _ := by ring
+
+theorem reorder3 {α : Type} [Fintype α] (G : α → α → α → ℝ) :
+    ∑ z, ∑ y, ∑ y', G z y y' = ∑ y, ∑ y', ∑ z, G z y y' := by
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun y _ => Finset.sum_comm
+
+theorem reorder4 {α : Type} [Fintype α] (G : α → α → α → α → ℝ) :
+    ∑ y, ∑ z, ∑ x, ∑ x', G y z x x' = ∑ x, ∑ x', ∑ z, ∑ y, G y z x x' := by
+  calc ∑ y, ∑ z, ∑ x, ∑ x', G y z x x' = ∑ z, ∑ y, ∑ x, ∑ x', G y z x x' := Finset.sum_comm
+    _ = ∑ z, ∑ x, ∑ y, ∑ x', G y z x x' :=
+        Finset.sum_congr rfl fun z _ => Finset.sum_comm
+    _ = ∑ z, ∑ x, ∑ x', ∑ y, G y z x x' :=
+        Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun x _ => Finset.sum_comm
+    _ = ∑ x, ∑ z, ∑ x', ∑ y, G y z x x' := Finset.sum_comm
+    _ = ∑ x, ∑ x', ∑ z, ∑ y, G y z x x' :=
+        Finset.sum_congr rfl fun x _ => Finset.sum_comm
+
+theorem sq_mul_le_one {p q : ℝ} (hp : p ^ 2 ≤ 1) (hq : q ^ 2 ≤ 1) : (p * q) ^ 2 ≤ 1 := by
+  calc (p * q) ^ 2 = p ^ 2 * q ^ 2 := by ring
+    _ ≤ 1 * 1 := mul_le_mul hp hq (sq_nonneg _) zero_le_one
+    _ = 1 := one_mul 1
+
+/-- Gowers-Cauchy-Schwarz for the octahedral norm: a tetrahedron count weighted by a face
+function `f` and three bounded face functions is controlled by the octahedral norm of `f`. -/
+theorem oct_gcs {α : Type} [Fintype α] (f a b c : α → α → α → ℝ)
+    (ha : ∀ w y z, a w y z ^ 2 ≤ 1) (hb : ∀ w x z, b w x z ^ 2 ≤ 1)
+    (hc : ∀ w x y, c w x y ^ 2 ≤ 1) :
+    (∑ w, ∑ x, ∑ y, ∑ z, f x y z * a w y z * b w x z * c w x y) ^ 8 ≤
+      (Fintype.card α : ℝ) ^ 26 *
+        ∑ x, ∑ x', ∑ y, ∑ y', (∑ z, f x y z * f x' y z * f x y' z * f x' y' z) ^ 2 := by
+  -- step 1: remove `a`
+  have e1 : (∑ w, ∑ x, ∑ y, ∑ z, f x y z * a w y z * b w x z * c w x y) =
+      ∑ w, ∑ y, ∑ z, a w y z * ∑ x, f x y z * b w x z * c w x y := by
+    refine Finset.sum_congr rfl fun w _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun z _ => ?_
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  have s1 : (∑ w, ∑ x, ∑ y, ∑ z, f x y z * a w y z * b w x z * c w x y) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 3 * ∑ w, ∑ y, ∑ z, (∑ x, f x y z * b w x z * c w x y) ^ 2 := by
+    rw [e1]
+    exact cs3 a (fun w y z => ∑ x, f x y z * b w x z * c w x y) ha
+  -- step 2: remove `b`
+  have e2 : (∑ w, ∑ y, ∑ z, (∑ x, f x y z * b w x z * c w x y) ^ 2) =
+      ∑ w, ∑ x, ∑ x', ∑ z, (b w x z * b w x' z) *
+        ∑ y, f x y z * f x' y z * (c w x y * c w x' y) := by
+    refine Finset.sum_congr rfl fun w _ => ?_
+    simp only [sq, Finset.sum_mul_sum]
+    simp only [Finset.mul_sum]
+    refine (reorder4 (fun y z x x' => f x y z * b w x z * c w x y *
+      (f x' y z * b w x' z * c w x' y))).trans ?_
+    exact Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun x' _ =>
+      Finset.sum_congr rfl fun z _ => Finset.sum_congr rfl fun y _ => by ring
+  have s2 : (∑ w, ∑ y, ∑ z, (∑ x, f x y z * b w x z * c w x y) ^ 2) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 4 *
+        ∑ w, ∑ x, ∑ x', ∑ z, (∑ y, f x y z * f x' y z * (c w x y * c w x' y)) ^ 2 := by
+    rw [e2]
+    exact cs4 (fun w x x' z => b w x z * b w x' z)
+      (fun w x x' z => ∑ y, f x y z * f x' y z * (c w x y * c w x' y))
+      (fun w x x' z => sq_mul_le_one (hb w x z) (hb w x' z))
+  -- step 3: remove `c`
+  have e3 : (∑ w, ∑ x, ∑ x', ∑ z, (∑ y, f x y z * f x' y z * (c w x y * c w x' y)) ^ 2) =
+      ∑ w, ∑ x, ∑ x', ∑ y, ∑ y', (c w x y * c w x' y * c w x y' * c w x' y') *
+        ∑ z, f x y z * f x' y z * f x y' z * f x' y' z := by
+    refine Finset.sum_congr rfl fun w _ => Finset.sum_congr rfl fun x _ =>
+      Finset.sum_congr rfl fun x' _ => ?_
+    simp only [sq, Finset.sum_mul_sum]
+    simp only [Finset.mul_sum]
+    refine (reorder3 (fun z y y' => f x y z * f x' y z * (c w x y * c w x' y) *
+      (f x y' z * f x' y' z * (c w x y' * c w x' y')))).trans ?_
+    exact Finset.sum_congr rfl fun y _ => Finset.sum_congr rfl fun y' _ =>
+      Finset.sum_congr rfl fun z _ => by ring
+  have s3 : (∑ w, ∑ x, ∑ x', ∑ z, (∑ y, f x y z * f x' y z * (c w x y * c w x' y)) ^ 2) ^ 2 ≤
+      (Fintype.card α : ℝ) ^ 5 * ∑ _w : α, ∑ x, ∑ x', ∑ y, ∑ y',
+        (∑ z, f x y z * f x' y z * f x y' z * f x' y' z) ^ 2 := by
+    rw [e3]
+    exact cs5 (fun w x x' y y' => c w x y * c w x' y * c w x y' * c w x' y')
+      (fun _ x x' y y' => ∑ z, f x y z * f x' y z * f x y' z * f x' y' z)
+      (fun w x x' y y' => sq_mul_le_one (sq_mul_le_one (sq_mul_le_one (hc w x y) (hc w x' y))
+        (hc w x y')) (hc w x' y'))
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at s3
+  generalize (∑ w, ∑ x, ∑ y, ∑ z, f x y z * a w y z * b w x z * c w x y) = S at s1 ⊢
+  generalize (∑ w, ∑ y, ∑ z, (∑ x, f x y z * b w x z * c w x y) ^ 2) = Q₁ at s1 s2
+  generalize (∑ w, ∑ x, ∑ x', ∑ z, (∑ y, f x y z * f x' y z * (c w x y * c w x' y)) ^ 2) = Q₂
+    at s2 s3
+  generalize (∑ x, ∑ x', ∑ y, ∑ y', (∑ z, f x y z * f x' y z * f x y' z * f x' y' z) ^ 2) = O
+    at s3 ⊢
+  generalize (Fintype.card α : ℝ) = n at s1 s2 s3 ⊢
+  calc S ^ 8 = (S ^ 2) ^ 4 := by ring
+    _ ≤ (n ^ 3 * Q₁) ^ 4 := by gcongr
+    _ = n ^ 12 * (Q₁ ^ 2) ^ 2 := by ring
+    _ ≤ n ^ 12 * (n ^ 4 * Q₂) ^ 2 := by
+        have hn : 0 ≤ n ^ 12 := by
+          have := sq_nonneg (n ^ 6)
+          nlinarith
+        gcongr
+    _ = n ^ 20 * Q₂ ^ 2 := by ring
+    _ ≤ n ^ 20 * (n ^ 5 * (n * O)) := by
+        have hn : 0 ≤ n ^ 20 := by
+          have := sq_nonneg (n ^ 10)
+          nlinarith
+        gcongr
+    _ = n ^ 26 * O := by ring
+
 end OMA
