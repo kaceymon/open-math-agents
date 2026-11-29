@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a183615
 
-namespace A183615Proof
+namespace Q
 
 open OMA.S_oeis_a183615 PowerSeries
 
@@ -17,24 +17,24 @@ private instance (r s : Row) : Decidable (Compatible r s) := by
   infer_instance
 
 /-- A compatible pair consists of two non-degenerate rows. -/
-private theorem compat_nondeg : ∀ r s : Row, Compatible r s → nondeg s := by
+private theorem cn0 : ∀ r s : Row, Compatible r s → nondeg s := by
   unfold nondeg
   decide +kernel
 
 /-- A degenerate row has no compatible successor. -/
-private theorem degen_dead : ∀ r s : Row, ¬ nondeg r → ¬ Compatible r s := by
+private theorem dd0 : ∀ r s : Row, ¬ nondeg r → ¬ Compatible r s := by
   unfold nondeg
   decide +kernel
 
 /-- The lumped transfer matrix: from a row `aba` there are 6 successors of each kind, from a row
 `abc` there are 2 of kind `aba` and 6 of kind `abc`. -/
-private theorem branching : ∀ r : Row, nondeg r →
+private theorem br0 : ∀ r : Row, nondeg r →
     (Finset.univ.filter (fun s => Compatible r s ∧ s 0 = s 2)).card = (if r 0 = r 2 then 6 else 2) ∧
     (Finset.univ.filter (fun s => Compatible r s ∧ ¬ s 0 = s 2)).card = 6 := by
   unfold nondeg
   decide +kernel
 
-private theorem histogram :
+private theorem hg0 :
     (∑ r : Row, if nondeg r ∧ r 0 = r 2 then 1 else 0) = 20 ∧
     (∑ r : Row, if nondeg r ∧ ¬ r 0 = r 2 then 1 else 0) = 60 := by
   unfold nondeg
@@ -78,7 +78,7 @@ private theorem uv_succ (n : ℕ) :
 private def w (n : ℕ) (r : Row) : ℕ :=
   if nondeg r then (if r 0 = r 2 then (uv n).1 else (uv n).2) else (if n = 0 then 1 else 0)
 
-private theorem tails_eq (n : ℕ) (r : Row) : tails n r = w n r := by
+private theorem te0 (n : ℕ) (r : Row) : tails n r = w n r := by
   classical
   induction n generalizing r with
   | zero =>
@@ -97,20 +97,20 @@ private theorem tails_eq (n : ℕ) (r : Row) : tails n r = w n r := by
           (if Compatible r s ∧ ¬ s 0 = s 2 then 1 else 0) * (uv n).2 := by
         intro s
         by_cases hc : Compatible r s
-        · have hs := compat_nondeg r s hc
+        · have hs := cn0 r s hc
           by_cases h02 : s 0 = s 2 <;> simp [hc, h02, w, hs]
         · simp [hc]
       rw [Finset.sum_congr rfl (fun s _ => step s), Finset.sum_add_distrib, ← Finset.sum_mul,
         ← Finset.sum_mul, ← Finset.card_filter, ← Finset.card_filter,
-        (branching r hr).1, (branching r hr).2]
+        (br0 r hr).1, (br0 r hr).2]
       by_cases h02 : r 0 = r 2 <;> simp [w, hr, h02, uv_succ]
     · have : ∀ s : Row, (if Compatible r s then w n s else 0) = 0 := by
         intro s
-        simp [degen_dead r s hr]
+        simp [dd0 r s hr]
       rw [Finset.sum_congr rfl (fun s _ => this s)]
       simp [w, hr]
 
-theorem closed_count (m : ℕ) : a (m + 1) = 2 * (uv m).1 + 4 * (uv m).2 := by
+theorem cc0 (m : ℕ) : a (m + 1) = 2 * (uv m).1 + 4 * (uv m).2 := by
   classical
   have hcount : Nat.card {l : List Row // l.length = m + 1 + 1 ∧ IsSolution l} =
       120 * (2 * (uv m).1 + 4 * (uv m).2) := by
@@ -118,7 +118,7 @@ theorem closed_count (m : ℕ) : a (m + 1) = 2 * (uv m).1 + 4 * (uv m).2 := by
       Finset.card_filter, sum_rows]
     simp only [List.ofFn_cons]
     change (∑ r : Row, tails (m+1) r) = _
-    simp only [tails_eq]
+    simp only [te0]
     calc
       _ = ∑ r : Row, ((if nondeg r ∧ r 0 = r 2 then 1 else 0) * (uv (m+1)).1 +
             (if nondeg r ∧ ¬ r 0 = r 2 then 1 else 0) * (uv (m+1)).2) := by
@@ -129,18 +129,18 @@ theorem closed_count (m : ℕ) : a (m + 1) = 2 * (uv m).1 + 4 * (uv m).2 := by
         · simp [w, hr]
       _ = _ := by
         rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul,
-          histogram.1, histogram.2, uv_succ]
+          hg0.1, hg0.2, uv_succ]
         ring
   rw [a, hcount, Nat.mul_div_cancel_left _ (by norm_num)]
 
 theorem rec_int (k : ℕ) : (a (k + 3) : ℤ) = 12 * a (k + 2) - 24 * a (k + 1) := by
   rw [show k + 3 = (k + 2) + 1 from rfl, show k + 2 = (k + 1) + 1 from rfl,
-    closed_count, closed_count, closed_count, uv_succ (k + 1), uv_succ k]
+    cc0, cc0, cc0, uv_succ (k + 1), uv_succ k]
   push_cast
   ring
 
-theorem a_one : a 1 = 6 := by rw [closed_count]; rfl
-theorem a_two : a 2 = 56 := by rw [closed_count]; rfl
+theorem a_one : a 1 = 6 := by rw [cc0]; rfl
+theorem a_two : a 2 = 56 := by rw [cc0]; rfl
 
 /-! ## The continued fraction -/
 
@@ -194,7 +194,7 @@ theorem tail_rec (R : ℕ → ℚ⟦X⟧) (hR : TailFamily R) (k : ℕ) :
   rw [(hR k).2]
   exact level _ (by positivity) _ (hR (k + 1)).1
 
-theorem tails_unique (R S : ℕ → ℚ⟦X⟧)
+theorem tu0 (R S : ℕ → ℚ⟦X⟧)
     (hR : ∀ k, R k = 1 + C ((2 : ℚ) ^ k) + 2 * X * R (k + 1))
     (hS : ∀ k, S k = 1 + C ((2 : ℚ) ^ k) + 2 * X * S (k + 1)) : R = S := by
   have key : ∀ m k, coeff m (R k) = coeff m (S k) := by
@@ -239,9 +239,9 @@ theorem gf_rat :
       show k + 2 - 2 + 1 = k + 1 by omega, coeff_C, coeff_C, if_neg (by omega), if_neg (by omega)]
     linarith
 
-end A183615Proof
+end Q
 
-open OMA.S_oeis_a183615 PowerSeries A183615Proof in
+open OMA.S_oeis_a183615 PowerSeries Q in
 theorem OMA.solution :
     type_of% @OMA.S_oeis_a183615.main := by
   have hTail : TailFamily Gs := by
@@ -254,7 +254,7 @@ theorem OMA.solution :
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
     simpa using rec_int k
   · intro R hR
-    exact tails_unique R Gs (tail_rec R hR) Gs_rec
+    exact tu0 R Gs (tail_rec R hR) Gs_rec
   · set F : ℚ⟦X⟧ := mk fun n => (a (n + 1) : ℚ)
     have hG0 : Gs 0 = mk (fun m => (2 : ℚ) ^ m) + mk (fun m => (4 : ℚ) ^ m) := by
       ext m; simp [Gs]
